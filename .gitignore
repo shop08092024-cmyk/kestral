@@ -9,3 +9,4 @@ server/data
 .claude/
 scripts/*.log
 *.tsbuildinfo
+scripts/tunnel-url.txt

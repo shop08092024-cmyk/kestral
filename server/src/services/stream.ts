@@ -1,5 +1,6 @@
 import type { Server } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
+import { wsAllowed } from '../lib/auth.js';
 import { aggregateCandles, bucketStart, normalizeTf, pickBaseTimeframe } from '../lib/timeframe.js';
 import { getMarket, marketProviders } from '../providers/registry.js';
 import type { Candle, MarketDataProvider, StreamStatus, Ticker } from '../providers/types.js';
@@ -67,7 +68,7 @@ export class StreamHub {
   private statusListeners: ((providerId: string, s: StreamStatus) => void)[] = [];
 
   constructor(server: Server) {
-    this.wss = new WebSocketServer({ server, path: '/ws' });
+    this.wss = new WebSocketServer({ server, path: '/ws', verifyClient: (info: { req: import('node:http').IncomingMessage }) => wsAllowed(info.req) });
     this.wss.on('connection', (ws) => this.onConnection(ws));
 
     for (const [id, p] of marketProviders) {

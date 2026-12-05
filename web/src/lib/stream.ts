@@ -1,3 +1,4 @@
+import { wsUrl } from './backend';
 import type { AlertEvent, Candle, FlowColumn, MarketMap, NewsEvent,Signal, SignalStatus, Ticker } from '../types';
 
 export type ServerEvent =
@@ -49,8 +50,7 @@ class StreamClient {
   }
 
   private url() {
-    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    return `${proto}://${location.host}/ws`;
+    return wsUrl();
   }
 
   private setState(s: WsState) {

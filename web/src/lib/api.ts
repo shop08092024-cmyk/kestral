@@ -1,3 +1,4 @@
+import { authLost, getToken, serverBase } from './backend';
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -11,10 +12,14 @@ export class ApiError extends Error {
 
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
   let res: Response;
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const token = getToken();
+  if (token && serverBase()) headers.Authorization = `Bearer ${token}`;
   try {
-    res = await fetch(url, {
+    res = await fetch(serverBase() + url, {
       method,
-      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch (e) {
@@ -28,6 +33,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     /* ignore */
   }
   if (!res.ok) {
+    if (res.status === 401 && data?.kind === 'auth') authLost();
     throw new ApiError(data?.error ?? `HTTP ${res.status}`, res.status, data?.kind, data);
   }
   return data as T;

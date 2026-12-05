@@ -32,6 +32,20 @@ function loadEncryptionKey(): Buffer {
   return Buffer.from(hex, 'hex');
 }
 
+/** Password for remote access; generated once and saved to .env if missing (change it there). */
+function loadAppPassword(): string {
+  let pw = (process.env.APP_PASSWORD ?? '').trim();
+  if (!pw) {
+    pw = crypto.randomBytes(9).toString('base64url');
+    let content = fs.existsSync(ENV_PATH) ? fs.readFileSync(ENV_PATH, 'utf8') : '';
+    const sep = content && !content.endsWith('\n') ? '\n' : '';
+    content += `${sep}# password for opening Kestrel from the website / phone (change it if you like, then restart)\nAPP_PASSWORD=${pw}\n`;
+    fs.writeFileSync(ENV_PATH, content);
+    console.warn(`[config] APP_PASSWORD was not set - generated one and saved it to ${ENV_PATH}`);
+  }
+  return pw;
+}
+
 export const config = {
   port: Number(process.env.PORT ?? 4000),
   dbPath: path.resolve(SERVER_ROOT, process.env.DB_PATH ?? './data/terminal.db'),
@@ -39,5 +53,10 @@ export const config = {
   deltaRestBase: (process.env.DELTA_REST_BASE ?? 'https://api.india.delta.exchange').replace(/\/$/, ''),
   deltaWsUrl: process.env.DELTA_WS_URL ?? 'wss://socket.india.delta.exchange',
   corsOrigins: (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(',').map((s) => s.trim()).filter(Boolean),
+  /** the deployed website (Vercel) may call this server; every call still needs a login token */
+  remoteOrigin: new RegExp(process.env.REMOTE_ORIGIN_PATTERN ?? '^https://kestral[a-z0-9-]*\\.vercel\\.app$'),
+  /** address of the deployed website, used in the "open on your phone" link */
+  siteUrl: (process.env.PUBLIC_SITE_URL ?? '').replace(/\/$/, ''),
+  appPassword: loadAppPassword(),
   webDist: path.resolve(PROJECT_ROOT, 'web', 'dist'),
 };

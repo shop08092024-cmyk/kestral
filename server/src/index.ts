@@ -6,6 +6,8 @@ import path from 'node:path';
 import { config } from './config.js';
 import './db.js';
 import { errorHandler } from './lib/http.js';
+import { authStatus, login, requireAuth } from './lib/auth.js';
+import { TunnelWatcher } from './services/tunnel.js';
 import { accountsRouter } from './routes/accounts.js';
 import { alertsRouter } from './routes/alerts.js';
 import { marketRouter } from './routes/market.js';
@@ -33,8 +35,11 @@ import { StreamHub } from './services/stream.js';
 
 const app = express();
 app.disable('x-powered-by');
-app.use(cors({ origin: config.corsOrigins }));
+app.use(cors({ origin: [...config.corsOrigins, config.remoteOrigin], allowedHeaders: ['Content-Type', 'Authorization'] }));
 app.use(express.json({ limit: '6mb' }));
+app.use('/api', requireAuth);
+app.post('/api/auth/login', login);
+app.get('/api/auth/status', authStatus);
 
 const server = http.createServer(app);
 const hub = new StreamHub(server);
@@ -50,6 +55,8 @@ const lab = new StrategyLab();
 const scanner = new OpportunityScanner(lab, news);
 signalEngine.attachScanner(scanner);
 
+const tunnel = new TunnelWatcher();
+app.get('/api/tunnel', (req, res) => res.json(tunnel.info()));
 app.get('/api/health', (_req, res) => res.json({ ok: true, time: Date.now() }));
 app.use('/api/accounts', accountsRouter);
 app.use('/api/market', marketRouter);
