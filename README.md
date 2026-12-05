@@ -187,6 +187,16 @@ First results (Dec 2026, 1h, 365 days, default costs): ETHUSD order-block retest
 
 Tests: `npm test -w server`. Paper tests use a throwaway `auto-test-` database.
 
+### Remote / phone access
+
+The website part can be hosted on Vercel (`web/`, see `web/vercel.json`). The server keeps running on this computer and is reached through a free Cloudflare quick tunnel.
+
+- `scripts/start-if-down.ps1` starts the app if it is down, then runs `scripts/start-tunnel.ps1`. That script starts `cloudflared` and writes the public address to `scripts/tunnel-url.txt`. The address changes every time the tunnel starts. When `PUBLIC_SITE_URL` is set in `.env`, the server prints a one-tap link (`<site>/?server=<tunnel>`) and sends it on Telegram if Telegram is configured.
+- Remote access needs a password: `APP_PASSWORD` in `.env`, generated on first start. A login lasts 30 days, and changing the password signs everyone out. After 8 wrong passwords an address is blocked for 15 minutes.
+- Requests made directly on this computer need no login.
+- Remote users can never use the real Delta account. `/api/trading` and `/api/accounts` return 403 to them.
+- The site works only while this computer is on and the tunnel is running.
+
 ---
 
 ## Architecture
