@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+server/data
+*.db
+*.db-*
+
+# local only
+.claude/
+scripts/*.log
+*.tsbuildinfo
